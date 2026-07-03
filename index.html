@@ -1,0 +1,1109 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ごはん何合炊く？</title>
+  <style>
+    :root {
+      --rice: #fffdf5;
+      --paper: #ffffff;
+      --ink: #302a23;
+      --muted: #75695d;
+      --line: #eadfce;
+      --steam: #e8f6f0;
+      --mint: #66b88d;
+      --mint-dark: #2d7a56;
+      --sun: #f5c65d;
+      --tomato: #e86555;
+      --tomato-dark: #b93e32;
+      --sky: #7ab8d9;
+      --night: #54618d;
+      --shadow: 0 12px 30px rgba(79, 59, 35, 0.12);
+      --radius: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(122, 184, 217, 0.22), transparent 24rem),
+        radial-gradient(circle at 88% 2%, rgba(245, 198, 93, 0.22), transparent 22rem),
+        linear-gradient(180deg, #fffaf0 0%, #f4fbf5 48%, #fffdf5 100%);
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    button {
+      min-height: 44px;
+      border: 0;
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: transform 140ms ease, box-shadow 140ms ease, background 140ms ease, opacity 140ms ease;
+      touch-action: manipulation;
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(1px) scale(0.99);
+    }
+
+    button:focus-visible,
+    input:focus-visible {
+      outline: 3px solid rgba(122, 184, 217, 0.75);
+      outline-offset: 2px;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.72;
+    }
+
+    .app {
+      width: min(1180px, 100%);
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .app-header {
+      display: grid;
+      gap: 12px;
+      align-items: end;
+      margin: 6px 0 14px;
+    }
+
+    .title-wrap {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .rice-mark {
+      display: grid;
+      width: 54px;
+      height: 54px;
+      place-items: center;
+      border: 2px solid rgba(48, 42, 35, 0.1);
+      border-radius: 50%;
+      background: var(--paper);
+      box-shadow: var(--shadow);
+      font-size: 30px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 5vw, 3.3rem);
+      line-height: 1.05;
+      letter-spacing: 0;
+    }
+
+    .lead {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .date-strip {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .date-card {
+      min-height: 58px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.78);
+    }
+
+    .date-label {
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
+    .date-value {
+      margin-top: 3px;
+      font-weight: 900;
+    }
+
+    .summary-panel {
+      position: sticky;
+      top: 8px;
+      z-index: 5;
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(280px, 0.9fr);
+      gap: 12px;
+      align-items: stretch;
+      margin: 14px 0 18px;
+      padding: 12px;
+      border: 1px solid rgba(234, 223, 206, 0.9);
+      border-radius: var(--radius);
+      background: rgba(255, 253, 245, 0.94);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(8px);
+    }
+
+    .summary-main {
+      display: grid;
+      gap: 10px;
+      align-content: center;
+      padding: 14px;
+      border-radius: var(--radius);
+      background: linear-gradient(135deg, #ffffff 0%, #eaf7f1 100%);
+    }
+
+    .summary-main.warning {
+      background: linear-gradient(135deg, #fff5ef 0%, #ffe0d9 100%);
+    }
+
+    .summary-label {
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 900;
+    }
+
+    .total-line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: baseline;
+    }
+
+    .total-number {
+      color: var(--mint-dark);
+      font-size: clamp(2.5rem, 9vw, 5rem);
+      font-weight: 1000;
+      line-height: 0.95;
+    }
+
+    .summary-main.warning .total-number {
+      color: var(--tomato-dark);
+    }
+
+    .total-unit {
+      font-size: clamp(1.5rem, 4vw, 2.1rem);
+      font-weight: 1000;
+    }
+
+    .status-message {
+      display: inline-flex;
+      width: fit-content;
+      max-width: 100%;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: var(--radius);
+      background: rgba(45, 122, 86, 0.11);
+      color: var(--mint-dark);
+      font-weight: 900;
+    }
+
+    .summary-main.warning .status-message {
+      background: rgba(232, 101, 85, 0.13);
+      color: var(--tomato-dark);
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .detail-box {
+      padding: 9px 10px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.78);
+    }
+
+    .detail-box strong {
+      display: block;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .detail-box span {
+      display: block;
+      margin-top: 2px;
+      font-size: 1.15rem;
+      font-weight: 1000;
+    }
+
+    .settings {
+      display: grid;
+      gap: 10px;
+      padding: 12px;
+      border-radius: var(--radius);
+      background: #ffffff;
+    }
+
+    .settings-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .field {
+      display: grid;
+      gap: 5px;
+    }
+
+    .field label,
+    .mode-label {
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 900;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 10px;
+      border: 2px solid var(--line);
+      border-radius: var(--radius);
+      background: #fffdf8;
+      color: var(--ink);
+      font-size: 1.05rem;
+      font-weight: 900;
+    }
+
+    .mode-group {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .mode-button {
+      padding: 8px;
+      border: 2px solid var(--line);
+      background: #fffdf8;
+      color: var(--ink);
+      font-weight: 900;
+    }
+
+    .mode-button.active {
+      border-color: rgba(45, 122, 86, 0.5);
+      background: var(--mint);
+      color: #ffffff;
+      box-shadow: 0 6px 14px rgba(45, 122, 86, 0.18);
+    }
+
+    .family-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 12px;
+      margin: 18px 0;
+    }
+
+    .family-card {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.93);
+      box-shadow: 0 8px 18px rgba(79, 59, 35, 0.08);
+    }
+
+    .family-card header {
+      display: flex;
+      min-height: 58px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      background: linear-gradient(135deg, #fff9e7 0%, #e9f8f2 100%);
+    }
+
+    .family-name {
+      font-size: 1.35rem;
+      font-weight: 1000;
+    }
+
+    .family-count {
+      color: var(--muted);
+      font-size: 0.85rem;
+      font-weight: 900;
+    }
+
+    .meal-list {
+      display: grid;
+    }
+
+    .meal-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+      padding: 12px;
+      border-top: 1px solid var(--line);
+    }
+
+    .meal-select {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 10px 12px;
+      background: #f4f8ff;
+      color: var(--ink);
+      font-size: 1rem;
+      font-weight: 1000;
+      box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.06);
+    }
+
+    .meal-select[data-meal="breakfast"] {
+      background: #fff2bd;
+    }
+
+    .meal-select[data-meal="lunch"] {
+      background: #e5f5ff;
+    }
+
+    .meal-select[data-meal="dinner"] {
+      background: #eceeff;
+    }
+
+    .meal-select.selected {
+      background: var(--mint);
+      color: #ffffff;
+      box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.14), 0 8px 16px rgba(45, 122, 86, 0.2);
+    }
+
+    .meal-select.selected:disabled {
+      opacity: 1;
+    }
+
+    .meal-remove {
+      width: 48px;
+      min-width: 48px;
+      background: #fff1ed;
+      color: var(--tomato-dark);
+      font-weight: 1000;
+      border: 2px solid rgba(232, 101, 85, 0.22);
+    }
+
+    .meal-remove:not(:disabled):hover {
+      background: var(--tomato);
+      color: #ffffff;
+    }
+
+    .amount-field {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: minmax(6.5em, auto) minmax(0, 1fr);
+      gap: 8px;
+      align-items: center;
+    }
+
+    .amount-field label {
+      color: var(--muted);
+      font-size: 0.86rem;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .actions-panel {
+      display: grid;
+      gap: 10px;
+      margin: 18px 0 26px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 8px 18px rgba(79, 59, 35, 0.08);
+    }
+
+    .primary-actions,
+    .preset-actions {
+      display: grid;
+      gap: 8px;
+    }
+
+    .primary-actions {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .preset-actions {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .clear-button,
+    .previous-button,
+    .preset-button {
+      padding: 11px 10px;
+      font-weight: 1000;
+    }
+
+    .clear-button {
+      background: #ffe8df;
+      color: var(--tomato-dark);
+    }
+
+    .previous-button {
+      background: #e8f6f0;
+      color: var(--mint-dark);
+    }
+
+    .preset-button {
+      background: #fff4cc;
+      color: #6c4a05;
+    }
+
+    .rice-note {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    @media (min-width: 760px) {
+      .app-header {
+        grid-template-columns: minmax(0, 1fr) minmax(360px, 0.72fr);
+      }
+    }
+
+    @media (max-width: 820px) {
+      .summary-panel {
+        position: static;
+        grid-template-columns: 1fr;
+      }
+
+      .preset-actions {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 540px) {
+      .app {
+        padding: 10px;
+      }
+
+      .title-wrap {
+        align-items: flex-start;
+      }
+
+      .rice-mark {
+        width: 46px;
+        height: 46px;
+        font-size: 25px;
+      }
+
+      .date-strip,
+      .settings-row,
+      .detail-grid,
+      .primary-actions {
+        grid-template-columns: 1fr;
+      }
+
+      .meal-row {
+        grid-template-columns: minmax(0, 1fr) 46px;
+        padding: 10px;
+      }
+
+      .meal-remove {
+        width: 46px;
+        min-width: 46px;
+      }
+
+      .amount-field {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="app-header">
+      <div class="title-wrap">
+        <div class="rice-mark" aria-hidden="true">🍚</div>
+        <div>
+          <h1>ごはん何合炊く？</h1>
+          <p class="lead">明日のごはん量を家族みんなでさっと決めよう</p>
+        </div>
+      </div>
+      <div class="date-strip" aria-label="日付">
+        <div class="date-card">
+          <div class="date-label">今日</div>
+          <div class="date-value" id="todayText"></div>
+        </div>
+        <div class="date-card">
+          <div class="date-label">明日</div>
+          <div class="date-value" id="tomorrowText"></div>
+        </div>
+      </div>
+    </header>
+
+    <section class="summary-panel" aria-label="合計と設定">
+      <div class="summary-main" id="summaryMain">
+        <div class="summary-label">明日炊くお米</div>
+        <div class="total-line">
+          <span class="total-number" id="actualTotal">0</span>
+          <span class="total-unit">合</span>
+        </div>
+        <div class="status-message" id="statusMessage">まだ誰も食べない設定だよ</div>
+        <div class="detail-grid">
+          <div class="detail-box">
+            <strong>必要量</strong>
+            <span id="neededTotal">0合</span>
+          </div>
+          <div class="detail-box">
+            <strong>選択済み</strong>
+            <span id="selectedCount">0人 / 0食</span>
+          </div>
+          <div class="detail-box">
+            <strong>冷凍ごはん</strong>
+            <span id="freezerSummary">0合</span>
+          </div>
+        </div>
+        <div class="detail-grid" id="mealBreakdown"></div>
+      </div>
+
+      <div class="settings">
+        <div class="settings-row">
+          <div class="field">
+            <label for="maxInput">炊飯器MAX</label>
+            <input id="maxInput" type="number" min="0.5" step="0.5" inputmode="decimal" aria-label="炊飯器MAX">
+          </div>
+          <div class="field">
+            <label for="freezerInput">冷凍ごはん</label>
+            <input id="freezerInput" type="number" min="0" step="0.25" inputmode="decimal" aria-label="冷凍ごはん">
+          </div>
+        </div>
+        <div class="field">
+          <div class="mode-label">食欲モード</div>
+          <div class="mode-group" id="modeGroup" role="group" aria-label="食欲モード"></div>
+        </div>
+        <div class="detail-box">
+          <strong>2回炊き目安</strong>
+          <span id="splitHint">この量なら1回で炊けるよ</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="family-grid" id="familyGrid" aria-label="家族ごとの食事選択"></section>
+
+    <section class="actions-panel" aria-label="操作">
+      <div class="primary-actions">
+        <button class="clear-button" id="clearAllButton" type="button">全削除</button>
+        <button class="previous-button" id="restorePreviousButton" type="button">前回と同じ</button>
+      </div>
+      <div class="preset-actions" id="presetActions"></div>
+      <p class="rice-note">設定はこの端末に自動保存されます</p>
+    </section>
+  </main>
+
+  <script>
+    "use strict";
+
+    // 0.25合を1単位として扱い、小数誤差を避けます。
+    const UNIT_PER_GOU = 4;
+    const STORAGE_KEY = "gohanNangoTakakuStateV1";
+
+    // 家族名や初期合数を変えるときは、この配列を編集します。
+    const FAMILY = [
+      {
+        id: "me",
+        name: "自分",
+        defaultMeals: { breakfast: 2, lunch: 2, dinner: 2 }
+      },
+      {
+        id: "wife",
+        name: "妻",
+        defaultMeals: { breakfast: 2, lunch: 2, dinner: 2 }
+      },
+      {
+        id: "oldestSon",
+        name: "長男",
+        defaultMeals: { breakfast: 1, lunch: 1, dinner: 1 }
+      },
+      {
+        id: "youngestSon",
+        name: "次男",
+        defaultMeals: { breakfast: 1, lunch: 1, dinner: 1 }
+      }
+    ];
+
+    const MEALS = [
+      { id: "breakfast", label: "朝ごはん", shortLabel: "朝", icon: "☀️" },
+      { id: "lunch", label: "昼ごはん", shortLabel: "昼", icon: "🍙" },
+      { id: "dinner", label: "夜ごはん", shortLabel: "夜", icon: "🌙" }
+    ];
+
+    const APPETITE_MODES = {
+      light: { label: "少なめ", multiplier: 0.9 },
+      normal: { label: "普通", multiplier: 1 },
+      hearty: { label: "多め", multiplier: 1.1 }
+    };
+
+    // プリセットはここでまとめて管理します。trueの食事だけ選択されます。
+    const PRESETS = {
+      weekday: {
+        label: "平日パターン",
+        selections: {
+          me: { breakfast: true, lunch: false, dinner: true },
+          wife: { breakfast: true, lunch: false, dinner: true },
+          oldestSon: { breakfast: true, lunch: true, dinner: true },
+          youngestSon: { breakfast: true, lunch: true, dinner: true }
+        },
+        appetite: "normal"
+      },
+      holiday: {
+        label: "休日パターン",
+        selections: {
+          me: { breakfast: true, lunch: true, dinner: true },
+          wife: { breakfast: true, lunch: true, dinner: true },
+          oldestSon: { breakfast: true, lunch: true, dinner: true },
+          youngestSon: { breakfast: true, lunch: true, dinner: true }
+        },
+        appetite: "normal"
+      },
+      bento: {
+        label: "お弁当あり",
+        selections: {
+          me: { breakfast: true, lunch: true, dinner: true },
+          wife: { breakfast: true, lunch: true, dinner: true },
+          oldestSon: { breakfast: true, lunch: true, dinner: true },
+          youngestSon: { breakfast: true, lunch: true, dinner: true }
+        },
+        appetite: "hearty"
+      },
+      dinnerOnly: {
+        label: "夜だけ炊く",
+        selections: {
+          me: { breakfast: false, lunch: false, dinner: true },
+          wife: { breakfast: false, lunch: false, dinner: true },
+          oldestSon: { breakfast: false, lunch: false, dinner: true },
+          youngestSon: { breakfast: false, lunch: false, dinner: true }
+        },
+        appetite: "normal"
+      }
+    };
+
+    let state = normalizeState(loadState());
+    const previousStateSnapshot = cloneState(state);
+
+    const elements = {
+      todayText: document.getElementById("todayText"),
+      tomorrowText: document.getElementById("tomorrowText"),
+      summaryMain: document.getElementById("summaryMain"),
+      actualTotal: document.getElementById("actualTotal"),
+      neededTotal: document.getElementById("neededTotal"),
+      selectedCount: document.getElementById("selectedCount"),
+      freezerSummary: document.getElementById("freezerSummary"),
+      statusMessage: document.getElementById("statusMessage"),
+      splitHint: document.getElementById("splitHint"),
+      mealBreakdown: document.getElementById("mealBreakdown"),
+      maxInput: document.getElementById("maxInput"),
+      freezerInput: document.getElementById("freezerInput"),
+      modeGroup: document.getElementById("modeGroup"),
+      familyGrid: document.getElementById("familyGrid"),
+      presetActions: document.getElementById("presetActions"),
+      clearAllButton: document.getElementById("clearAllButton"),
+      restorePreviousButton: document.getElementById("restorePreviousButton")
+    };
+
+    function createDefaultState() {
+      const people = {};
+
+      FAMILY.forEach((person) => {
+        const meals = {};
+        MEALS.forEach((meal) => {
+          meals[meal.id] = {
+            selected: false,
+            units: person.defaultMeals[meal.id] ?? 0
+          };
+        });
+        people[person.id] = { meals };
+      });
+
+      return {
+        version: 1,
+        maxUnits: gouToUnits(5.5),
+        freezerUnits: 0,
+        appetite: "normal",
+        people
+      };
+    }
+
+    function loadState() {
+      try {
+        const rawState = localStorage.getItem(STORAGE_KEY);
+        return rawState ? JSON.parse(rawState) : null;
+      } catch (error) {
+        console.warn("保存データを読み込めませんでした。初期値で開始します。", error);
+        return null;
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (error) {
+        console.warn("保存に失敗しました。ブラウザの容量や設定を確認してください。", error);
+      }
+    }
+
+    function normalizeState(savedState) {
+      const nextState = createDefaultState();
+      if (!savedState || typeof savedState !== "object") {
+        return nextState;
+      }
+
+      nextState.maxUnits = clampUnits(savedState.maxUnits, gouToUnits(0.5));
+      nextState.freezerUnits = clampUnits(savedState.freezerUnits, 0);
+      nextState.appetite = APPETITE_MODES[savedState.appetite] ? savedState.appetite : "normal";
+
+      FAMILY.forEach((person) => {
+        MEALS.forEach((meal) => {
+          const savedMeal = savedState.people?.[person.id]?.meals?.[meal.id];
+          if (!savedMeal || typeof savedMeal !== "object") {
+            return;
+          }
+          nextState.people[person.id].meals[meal.id] = {
+            selected: Boolean(savedMeal.selected),
+            units: clampUnits(savedMeal.units, 0)
+          };
+        });
+      });
+
+      return nextState;
+    }
+
+    function cloneState(source) {
+      return JSON.parse(JSON.stringify(source));
+    }
+
+    function clampUnits(value, minUnits) {
+      const numberValue = Number(value);
+      if (!Number.isFinite(numberValue)) {
+        return minUnits;
+      }
+      return Math.max(minUnits, Math.round(numberValue));
+    }
+
+    function gouToUnits(value) {
+      const numberValue = Number(value);
+      if (!Number.isFinite(numberValue)) {
+        return 0;
+      }
+      return Math.max(0, Math.round(numberValue * UNIT_PER_GOU));
+    }
+
+    function unitsToGou(units) {
+      return units / UNIT_PER_GOU;
+    }
+
+    function formatGou(units) {
+      const value = unitsToGou(units);
+      if (Number.isInteger(value)) {
+        return String(value);
+      }
+      return value.toFixed(2).replace(/0$/, "");
+    }
+
+    function formatGouWithUnit(units) {
+      return `${formatGou(units)}合`;
+    }
+
+    function setDates() {
+      const formatter = new Intl.DateTimeFormat("ja-JP", {
+        dateStyle: "full"
+      });
+      const today = new Date();
+      const tomorrow = new Date(today);
+      tomorrow.setDate(today.getDate() + 1);
+      elements.todayText.textContent = formatter.format(today);
+      elements.tomorrowText.textContent = formatter.format(tomorrow);
+    }
+
+    function buildStaticUi() {
+      elements.modeGroup.innerHTML = Object.entries(APPETITE_MODES)
+        .map(([modeId, mode]) => (
+          `<button class="mode-button" type="button" data-action="set-mode" data-mode="${modeId}">${mode.label}</button>`
+        ))
+        .join("");
+
+      elements.familyGrid.innerHTML = FAMILY.map((person) => {
+        const rows = MEALS.map((meal) => (
+          `<div class="meal-row" data-person="${person.id}" data-meal="${meal.id}">
+            <button class="meal-select" type="button" data-action="select-meal" data-person="${person.id}" data-meal="${meal.id}">
+              <span aria-hidden="true">${meal.icon}</span>
+              <span>${meal.label}</span>
+            </button>
+            <button class="meal-remove" type="button" data-action="remove-meal" data-person="${person.id}" data-meal="${meal.id}" aria-label="${person.name}の${meal.label}を削除">×</button>
+            <div class="amount-field">
+              <label for="amount-${person.id}-${meal.id}">お米の量</label>
+              <input id="amount-${person.id}-${meal.id}" class="meal-amount" type="number" min="0" step="0.25" inputmode="decimal" data-action="change-amount" data-person="${person.id}" data-meal="${meal.id}" aria-label="${person.name}の${meal.label}のお米の量">
+            </div>
+          </div>`
+        )).join("");
+
+        return (
+          `<article class="family-card" data-person-card="${person.id}">
+            <header>
+              <div class="family-name">${person.name}</div>
+              <div class="family-count" id="count-${person.id}">0食</div>
+            </header>
+            <div class="meal-list">${rows}</div>
+          </article>`
+        );
+      }).join("");
+
+      elements.presetActions.innerHTML = Object.entries(PRESETS)
+        .map(([presetId, preset]) => (
+          `<button class="preset-button" type="button" data-action="apply-preset" data-preset="${presetId}">${preset.label}</button>`
+        ))
+        .join("");
+    }
+
+    function calculateTotals() {
+      const mealTotals = Object.fromEntries(MEALS.map((meal) => [meal.id, 0]));
+      const selectedPeople = new Set();
+      let selectedMeals = 0;
+      let rawUnits = 0;
+
+      FAMILY.forEach((person) => {
+        MEALS.forEach((meal) => {
+          const mealState = state.people[person.id].meals[meal.id];
+          if (!mealState.selected) {
+            return;
+          }
+          selectedPeople.add(person.id);
+          selectedMeals += 1;
+          rawUnits += mealState.units;
+          mealTotals[meal.id] += mealState.units;
+        });
+      });
+
+      const mode = APPETITE_MODES[state.appetite] ?? APPETITE_MODES.normal;
+      const neededUnits = Math.ceil(rawUnits * mode.multiplier);
+      const actualUnits = Math.max(0, neededUnits - state.freezerUnits);
+
+      return {
+        mealTotals,
+        rawUnits,
+        neededUnits,
+        actualUnits,
+        selectedPeopleCount: selectedPeople.size,
+        selectedMeals,
+        maxUnits: state.maxUnits,
+        freezerUnits: state.freezerUnits
+      };
+    }
+
+    function commitState() {
+      saveState();
+      render();
+    }
+
+    function render() {
+      const totals = calculateTotals();
+      const isOverMax = totals.actualUnits > totals.maxUnits;
+      const isExactMax = totals.actualUnits > 0 && totals.actualUnits === totals.maxUnits;
+
+      elements.summaryMain.classList.toggle("warning", isOverMax);
+      elements.actualTotal.textContent = formatGou(totals.actualUnits);
+      elements.neededTotal.textContent = formatGouWithUnit(totals.neededUnits);
+      elements.freezerSummary.textContent = formatGouWithUnit(totals.freezerUnits);
+      elements.selectedCount.textContent = `${totals.selectedPeopleCount}人 / ${totals.selectedMeals}食`;
+      elements.statusMessage.textContent = getStatusMessage(totals, isOverMax, isExactMax);
+      elements.splitHint.textContent = getSplitHint(totals, isOverMax);
+
+      elements.maxInput.value = unitsToGou(state.maxUnits).toFixed(2).replace(/0$/, "").replace(/\.0$/, "");
+      elements.freezerInput.value = unitsToGou(state.freezerUnits).toFixed(2).replace(/0$/, "").replace(/\.0$/, "");
+
+      elements.mealBreakdown.innerHTML = MEALS.map((meal) => (
+        `<div class="detail-box">
+          <strong>${meal.shortLabel}</strong>
+          <span>${formatGouWithUnit(totals.mealTotals[meal.id])}</span>
+        </div>`
+      )).join("");
+
+      renderModeButtons();
+      renderMealControls();
+    }
+
+    function renderModeButtons() {
+      elements.modeGroup.querySelectorAll(".mode-button").forEach((button) => {
+        const active = button.dataset.mode === state.appetite;
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-pressed", String(active));
+      });
+    }
+
+    function renderMealControls() {
+      FAMILY.forEach((person) => {
+        let selectedCount = 0;
+
+        MEALS.forEach((meal) => {
+          const mealState = state.people[person.id].meals[meal.id];
+          const selectButton = elements.familyGrid.querySelector(
+            `[data-action="select-meal"][data-person="${person.id}"][data-meal="${meal.id}"]`
+          );
+          const removeButton = elements.familyGrid.querySelector(
+            `[data-action="remove-meal"][data-person="${person.id}"][data-meal="${meal.id}"]`
+          );
+          const amountInput = elements.familyGrid.querySelector(
+            `[data-action="change-amount"][data-person="${person.id}"][data-meal="${meal.id}"]`
+          );
+
+          if (mealState.selected) {
+            selectedCount += 1;
+          }
+
+          selectButton.disabled = mealState.selected;
+          selectButton.classList.toggle("selected", mealState.selected);
+          selectButton.setAttribute("aria-pressed", String(mealState.selected));
+          removeButton.disabled = !mealState.selected;
+          amountInput.value = unitsToGou(mealState.units).toFixed(2).replace(/0$/, "").replace(/\.0$/, "");
+        });
+
+        const countElement = document.getElementById(`count-${person.id}`);
+        countElement.textContent = `${selectedCount}食`;
+      });
+    }
+
+    function getStatusMessage(totals, isOverMax, isExactMax) {
+      if (totals.actualUnits === 0) {
+        return "まだ誰も食べない設定だよ";
+      }
+      if (isOverMax) {
+        return "⚠ もう炊けないよ。2回に分けてね";
+      }
+      if (isExactMax) {
+        return "炊飯器フル稼働！";
+      }
+      return "いい感じ！これなら1回で炊けるよ";
+    }
+
+    function getSplitHint(totals, isOverMax) {
+      if (!isOverMax) {
+        return "この量なら1回で炊けるよ";
+      }
+      const firstCook = totals.maxUnits;
+      const secondCook = Math.max(0, totals.actualUnits - totals.maxUnits);
+      return `おすすめ：1回目 ${formatGouWithUnit(firstCook)}、2回目 ${formatGouWithUnit(secondCook)}`;
+    }
+
+    function selectMeal(personId, mealId) {
+      state.people[personId].meals[mealId].selected = true;
+      commitState();
+    }
+
+    function removeMeal(personId, mealId) {
+      state.people[personId].meals[mealId].selected = false;
+      commitState();
+    }
+
+    function updateMealAmount(personId, mealId, value) {
+      state.people[personId].meals[mealId].units = clampUnits(gouToUnits(value), 0);
+      commitState();
+    }
+
+    function updateMax(value) {
+      const halfGouUnits = 2;
+      const roundedToHalfGou = Math.round(gouToUnits(value) / halfGouUnits) * halfGouUnits;
+      state.maxUnits = Math.max(gouToUnits(0.5), roundedToHalfGou);
+      commitState();
+    }
+
+    function updateFreezer(value) {
+      state.freezerUnits = clampUnits(gouToUnits(value), 0);
+      commitState();
+    }
+
+    function setMode(modeId) {
+      if (!APPETITE_MODES[modeId]) {
+        return;
+      }
+      state.appetite = modeId;
+      commitState();
+    }
+
+    function clearSelections() {
+      FAMILY.forEach((person) => {
+        MEALS.forEach((meal) => {
+          state.people[person.id].meals[meal.id].selected = false;
+        });
+      });
+      commitState();
+    }
+
+    function restorePreviousState() {
+      state = cloneState(previousStateSnapshot);
+      commitState();
+    }
+
+    function applyPreset(presetId) {
+      const preset = PRESETS[presetId];
+      if (!preset) {
+        return;
+      }
+
+      FAMILY.forEach((person) => {
+        MEALS.forEach((meal) => {
+          const selected = preset.selections?.[person.id]?.[meal.id];
+          state.people[person.id].meals[meal.id].selected = Boolean(selected);
+        });
+      });
+
+      if (APPETITE_MODES[preset.appetite]) {
+        state.appetite = preset.appetite;
+      }
+
+      commitState();
+    }
+
+    function handleClick(event) {
+      const button = event.target.closest("button[data-action]");
+      if (!button) {
+        return;
+      }
+
+      const { action, person, meal, mode, preset } = button.dataset;
+
+      if (action === "select-meal") {
+        selectMeal(person, meal);
+      } else if (action === "remove-meal") {
+        removeMeal(person, meal);
+      } else if (action === "set-mode") {
+        setMode(mode);
+      } else if (action === "apply-preset") {
+        applyPreset(preset);
+      }
+    }
+
+    function handleInput(event) {
+      const input = event.target;
+      if (input === elements.maxInput) {
+        updateMax(input.value);
+        return;
+      }
+      if (input === elements.freezerInput) {
+        updateFreezer(input.value);
+        return;
+      }
+      if (input.dataset.action === "change-amount") {
+        updateMealAmount(input.dataset.person, input.dataset.meal, input.value);
+      }
+    }
+
+    setDates();
+    buildStaticUi();
+    render();
+
+    document.addEventListener("click", handleClick);
+    document.addEventListener("input", handleInput);
+    elements.clearAllButton.addEventListener("click", clearSelections);
+    elements.restorePreviousButton.addEventListener("click", restorePreviousState);
+  </script>
+</body>
+</html>
