@@ -277,6 +277,27 @@
       font-weight: 900;
     }
 
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button {
+      opacity: 1;
+    }
+
+    .amount-stepper {
+      display: grid;
+      grid-template-columns: 48px minmax(0, 1fr) 48px;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .amount-step-button {
+      min-height: 44px;
+      border: 2px solid var(--line);
+      background: #fff4cc;
+      color: #6c4a05;
+      font-size: 1.25rem;
+      font-weight: 1000;
+    }
+
     .mode-group {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -431,7 +452,7 @@
     }
 
     .preset-actions {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .clear-button,
@@ -606,13 +627,15 @@
     // 0.25合を1単位として扱い、小数誤差を避けます。
     const UNIT_PER_GOU = 4;
     const STORAGE_KEY = "gohanNangoTakakuStateV1";
+    const PRESET_STORAGE_KEY = "gohanNangoTakakuPresetStateV1";
+    const PRESET_LONG_PRESS_MS = 700;
 
     // 家族名や初期合数を変えるときは、この配列を編集します。
     const FAMILY = [
       {
         id: "me",
         name: "自分",
-        defaultMeals: { breakfast: 2, lunch: 2, dinner: 2 }
+        defaultMeals: { breakfast: 2, lunch: 3, dinner: 3 }
       },
       {
         id: "wife",
@@ -622,12 +645,12 @@
       {
         id: "oldestSon",
         name: "長男",
-        defaultMeals: { breakfast: 1, lunch: 1, dinner: 1 }
+        defaultMeals: { breakfast: 2, lunch: 0, dinner: 2 }
       },
       {
         id: "youngestSon",
         name: "次男",
-        defaultMeals: { breakfast: 1, lunch: 1, dinner: 1 }
+        defaultMeals: { breakfast: 2, lunch: 0, dinner: 1 }
       }
     ];
 
@@ -643,49 +666,31 @@
       hearty: { label: "多め", multiplier: 1.1 }
     };
 
-    // プリセットはここでまとめて管理します。trueの食事だけ選択されます。
-    const PRESETS = {
+    // プリセットはここでまとめて管理します。0より大きい食事だけ選択されます。
+    const DEFAULT_PRESETS = {
       weekday: {
         label: "平日パターン",
-        selections: {
-          me: { breakfast: true, lunch: false, dinner: true },
-          wife: { breakfast: true, lunch: false, dinner: true },
-          oldestSon: { breakfast: true, lunch: true, dinner: true },
-          youngestSon: { breakfast: true, lunch: true, dinner: true }
+        meals: {
+          me: { breakfast: 2, lunch: 3, dinner: 3 },
+          wife: { breakfast: 2, lunch: 2, dinner: 2 },
+          oldestSon: { breakfast: 2, lunch: 0, dinner: 2 },
+          youngestSon: { breakfast: 2, lunch: 0, dinner: 1 }
         },
         appetite: "normal"
-      },
-      holiday: {
-        label: "休日パターン",
-        selections: {
-          me: { breakfast: true, lunch: true, dinner: true },
-          wife: { breakfast: true, lunch: true, dinner: true },
-          oldestSon: { breakfast: true, lunch: true, dinner: true },
-          youngestSon: { breakfast: true, lunch: true, dinner: true }
-        },
-        appetite: "normal"
-      },
-      bento: {
-        label: "お弁当あり",
-        selections: {
-          me: { breakfast: true, lunch: true, dinner: true },
-          wife: { breakfast: true, lunch: true, dinner: true },
-          oldestSon: { breakfast: true, lunch: true, dinner: true },
-          youngestSon: { breakfast: true, lunch: true, dinner: true }
-        },
-        appetite: "hearty"
       },
       dinnerOnly: {
         label: "夜だけ炊く",
-        selections: {
-          me: { breakfast: false, lunch: false, dinner: true },
-          wife: { breakfast: false, lunch: false, dinner: true },
-          oldestSon: { breakfast: false, lunch: false, dinner: true },
-          youngestSon: { breakfast: false, lunch: false, dinner: true }
+        meals: {
+          me: { breakfast: 0, lunch: 0, dinner: 2 },
+          wife: { breakfast: 0, lunch: 0, dinner: 2 },
+          oldestSon: { breakfast: 0, lunch: 0, dinner: 2 },
+          youngestSon: { breakfast: 0, lunch: 0, dinner: 2 }
         },
         appetite: "normal"
       }
     };
+
+    const PRESETS = loadPresets();
 
     let state = normalizeState(loadState());
     const previousStateSnapshot = cloneState(state);
@@ -726,11 +731,54 @@
 
       return {
         version: 1,
-        maxUnits: gouToUnits(5.5),
+        maxUnits: gouToUnits(5),
         freezerUnits: 0,
         appetite: "normal",
-        people
+        people,
+        customPresets: PRESETS
       };
+    }
+
+
+    function loadPresets() {
+      const presets = clonePresetMap(DEFAULT_PRESETS);
+      try {
+        const rawPresets = localStorage.getItem(PRESET_STORAGE_KEY);
+        const savedPresets = rawPresets ? JSON.parse(rawPresets) : null;
+        Object.keys(presets).forEach((presetId) => {
+          const savedPreset = savedPresets?.[presetId];
+          if (!savedPreset || typeof savedPreset !== "object") {
+            return;
+          }
+          presets[presetId] = normalizePreset(savedPreset, presets[presetId].label);
+        });
+      } catch (error) {
+        console.warn("プリセット設定を読み込めませんでした。初期値を使います。", error);
+      }
+      return presets;
+    }
+
+    function savePresets() {
+      try {
+        localStorage.setItem(PRESET_STORAGE_KEY, JSON.stringify(PRESETS));
+      } catch (error) {
+        console.warn("プリセット設定の保存に失敗しました。", error);
+      }
+    }
+
+    function clonePresetMap(presets) {
+      return JSON.parse(JSON.stringify(presets));
+    }
+
+    function normalizePreset(preset, fallbackLabel) {
+      const normalized = { label: preset.label || fallbackLabel, meals: {}, appetite: APPETITE_MODES[preset.appetite] ? preset.appetite : "normal" };
+      FAMILY.forEach((person) => {
+        normalized.meals[person.id] = {};
+        MEALS.forEach((meal) => {
+          normalized.meals[person.id][meal.id] = clampUnits(preset.meals?.[person.id]?.[meal.id], 0);
+        });
+      });
+      return normalized;
     }
 
     function loadState() {
@@ -760,6 +808,7 @@
       nextState.maxUnits = clampUnits(savedState.maxUnits, gouToUnits(0.5));
       nextState.freezerUnits = clampUnits(savedState.freezerUnits, 0);
       nextState.appetite = APPETITE_MODES[savedState.appetite] ? savedState.appetite : "normal";
+      nextState.customPresets = PRESETS;
 
       FAMILY.forEach((person) => {
         MEALS.forEach((meal) => {
@@ -841,7 +890,11 @@
             <button class="meal-remove" type="button" data-action="remove-meal" data-person="${person.id}" data-meal="${meal.id}" aria-label="${person.name}の${meal.label}を削除">×</button>
             <div class="amount-field">
               <label for="amount-${person.id}-${meal.id}">お米の量</label>
-              <input id="amount-${person.id}-${meal.id}" class="meal-amount" type="number" min="0" step="0.25" inputmode="decimal" data-action="change-amount" data-person="${person.id}" data-meal="${meal.id}" aria-label="${person.name}の${meal.label}のお米の量">
+              <div class="amount-stepper">
+                <button class="amount-step-button" type="button" data-action="step-amount" data-step="-1" data-person="${person.id}" data-meal="${meal.id}" aria-label="${person.name}の${meal.label}のお米の量を0.25合減らす">−</button>
+                <input id="amount-${person.id}-${meal.id}" class="meal-amount" type="number" min="0" step="0.25" inputmode="decimal" data-action="change-amount" data-person="${person.id}" data-meal="${meal.id}" aria-label="${person.name}の${meal.label}のお米の量">
+                <button class="amount-step-button" type="button" data-action="step-amount" data-step="1" data-person="${person.id}" data-meal="${meal.id}" aria-label="${person.name}の${meal.label}のお米の量を0.25合増やす">＋</button>
+              </div>
             </div>
           </div>`
         )).join("");
@@ -859,7 +912,7 @@
 
       elements.presetActions.innerHTML = Object.entries(PRESETS)
         .map(([presetId, preset]) => (
-          `<button class="preset-button" type="button" data-action="apply-preset" data-preset="${presetId}">${preset.label}</button>`
+          `<button class="preset-button" type="button" data-action="apply-preset" data-preset="${presetId}" aria-label="${preset.label}。長押しで現在の設定を保存">${preset.label}</button>`
         ))
         .join("");
     }
@@ -1050,8 +1103,8 @@
 
       FAMILY.forEach((person) => {
         MEALS.forEach((meal) => {
-          const selected = preset.selections?.[person.id]?.[meal.id];
-          state.people[person.id].meals[meal.id].selected = Boolean(selected);
+          const units = clampUnits(preset.meals?.[person.id]?.[meal.id], 0);
+          state.people[person.id].meals[meal.id] = { selected: units > 0, units };
         });
       });
 
@@ -1059,6 +1112,28 @@
         state.appetite = preset.appetite;
       }
 
+      commitState();
+    }
+
+    function saveCurrentAsPreset(presetId) {
+      const preset = PRESETS[presetId];
+      if (!preset) {
+        return;
+      }
+      FAMILY.forEach((person) => {
+        MEALS.forEach((meal) => {
+          const mealState = state.people[person.id].meals[meal.id];
+          preset.meals[person.id][meal.id] = mealState.selected ? mealState.units : 0;
+        });
+      });
+      preset.appetite = state.appetite;
+      savePresets();
+      alert(`${preset.label}のデフォルト設定を保存しました`);
+    }
+
+    function stepMealAmount(personId, mealId, step) {
+      const currentUnits = state.people[personId].meals[mealId].units;
+      state.people[personId].meals[mealId].units = clampUnits(currentUnits + Number(step), 0);
       commitState();
     }
 
@@ -1077,7 +1152,33 @@
       } else if (action === "set-mode") {
         setMode(mode);
       } else if (action === "apply-preset") {
+        if (button.dataset.longPressed === "true") {
+          button.dataset.longPressed = "false";
+          return;
+        }
         applyPreset(preset);
+      } else if (action === "step-amount") {
+        stepMealAmount(person, meal, button.dataset.step);
+      }
+    }
+
+    function handlePointerDown(event) {
+      const button = event.target.closest('button[data-action="apply-preset"]');
+      if (!button) {
+        return;
+      }
+      button.dataset.longPressed = "false";
+      button._longPressTimer = window.setTimeout(() => {
+        button.dataset.longPressed = "true";
+        saveCurrentAsPreset(button.dataset.preset);
+      }, PRESET_LONG_PRESS_MS);
+    }
+
+    function cancelLongPress(event) {
+      const button = event.target.closest('button[data-action="apply-preset"]');
+      if (button?._longPressTimer) {
+        window.clearTimeout(button._longPressTimer);
+        button._longPressTimer = null;
       }
     }
 
@@ -1101,6 +1202,10 @@
     render();
 
     document.addEventListener("click", handleClick);
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("pointerup", cancelLongPress);
+    document.addEventListener("pointercancel", cancelLongPress);
+    document.addEventListener("pointerleave", cancelLongPress);
     document.addEventListener("input", handleInput);
     elements.clearAllButton.addEventListener("click", clearSelections);
     elements.restorePreviousButton.addEventListener("click", restorePreviousState);
